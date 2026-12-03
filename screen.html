@@ -61,7 +61,7 @@
         <div id="display-number" class="main-number">?</div>
       </div>
 
-      <!-- 💡 リーチ・ビンゴ人数カウンター -->
+      <!-- リーチ・ビンゴ人数カウンター -->
       <div class="column is-6">
         <div class="columns is-mobile">
           <div class="column">
@@ -98,6 +98,7 @@
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxlDFQLyMiWDSezU3Kx3kO9jX6FrnV5jpbIh3pgfNeN5a0wcb1_JvxgVO6QnsSb-X9kBA/exec';
     let drawnHistory = [];
+    let isDrawing = false;
 
     function initHistoryBoard() {
       const board = document.getElementById('history-board');
@@ -111,14 +112,16 @@
       }
     }
 
-    async function loadInitialHistory() {
+    async function syncScreenData() {
+      if (isDrawing) return;
       try {
-        const res = await fetch(`${GAS_API_URL}?action=getDrawHistory`);
+        // キャッシュ回避用のタイムスタンプを付与して最新データを取得
+        const res = await fetch(`${GAS_API_URL}?action=getDrawHistory&_t=${Date.now()}`);
         const data = await res.json();
         if (data.status === 'success') {
           if (Array.isArray(data.history)) {
             updateHistory(data.history);
-            if (data.history.length > 0) {
+            if (data.history.length > 0 && !isDrawing) {
               document.getElementById('display-number').innerText = data.history[data.history.length - 1];
             }
           }
@@ -127,7 +130,7 @@
           }
         }
       } catch (e) {
-        console.error("履歴読み込みエラー:", e);
+        console.error("同期エラー:", e);
       }
     }
 
@@ -135,6 +138,7 @@
       const btn = document.getElementById('draw-btn');
       const display = document.getElementById('display-number');
       btn.disabled = true;
+      isDrawing = true;
 
       // ドラムロール演出 (1.5秒間)
       const timer = setInterval(() => {
@@ -142,11 +146,12 @@
       }, 50);
 
       try {
-        const res = await fetch(`${GAS_API_URL}?action=drawNumber`);
+        const res = await fetch(`${GAS_API_URL}?action=drawNumber&_t=${Date.now()}`);
         const data = await res.json();
 
         setTimeout(() => {
           clearInterval(timer);
+          isDrawing = false;
           if (data.status === 'success') {
             display.innerText = data.newNumber;
             updateHistory(data.history);
@@ -161,6 +166,7 @@
 
       } catch (err) {
         clearInterval(timer);
+        isDrawing = false;
         alert("通信エラーが発生しました");
         btn.disabled = false;
       }
@@ -180,15 +186,14 @@
       }
     }
 
-    // 💡 リーチ・ビンゴ人数の表示更新
     function updateStats(stats) {
-      document.getElementById('reach-count').innerText = stats.reachCount ?? 0;
-      document.getElementById('bingo-count').innerText = stats.bingoCount ?? 0;
+      document.getElementById('reach-count').innerText = Number(stats.reachCount || 0);
+      document.getElementById('bingo-count').innerText = Number(stats.bingoCount || 0);
 
       const winnersArea = document.getElementById('winners-area');
       const winnersList = document.getElementById('winners-list');
 
-      if (stats.bingoWinners && stats.bingoWinners.length > 0) {
+      if (Array.isArray(stats.bingoWinners) && stats.bingoWinners.length > 0) {
         winnersArea.style.display = 'block';
         winnersList.innerText = stats.bingoWinners.join(' 様、 ') + ' 様';
       } else {
@@ -198,7 +203,9 @@
 
     window.onload = () => {
       initHistoryBoard();
-      loadInitialHistory();
+      syncScreenData();
+      // 5秒ごとに最新のリーチ・ビンゴ人数を自動同期
+      setInterval(syncScreenData, 5000);
     };
   </script>
 </body>
