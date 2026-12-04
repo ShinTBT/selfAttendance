@@ -148,12 +148,15 @@
         </button>
       </div>
 
-      <!-- 会場座席マップ -->
+      <!-- 会場座席マップ（Google Drive直リンク） -->
       <div class="map-container" onclick="openMapModal()">
         <p class="is-size-7 has-text-weight-bold has-text-link mb-2">
           🗺️ 会場座席マップ（タップで拡大）
         </p>
-        <img src="seat_map.png" alt="会場座席マップ" onerror="this.style.display='none'">
+        <img
+          src="https://drive.google.com/thumbnail?id=178Pv7YpkU_zGfG_BrwGtVySIp_OUcX2_&sz=w1200"
+          alt="会場座席マップ"
+          onerror="this.outerHTML='<p class=\'has-text-danger is-size-7\'>画像の読み込みに失敗しました。Google Driveの共有設定（リンクを知っている全員）をご確認ください。</p>'">
       </div>
 
       <!-- ビンゴ画面への導線 -->
@@ -196,7 +199,9 @@
   <div id="map-modal" class="modal">
     <div class="modal-background" onclick="closeMapModal()"></div>
     <div class="modal-content p-2">
-      <img src="seat_map.png" alt="会場座席マップ拡大">
+      <img
+        src="https://drive.google.com/thumbnail?id=178Pv7YpkU_zGfG_BrwGtVySIp_OUcX2_&sz=w1200"
+        alt="会場座席マップ拡大">
     </div>
     <button class="modal-close is-large" aria-label="close" onclick="closeMapModal()"></button>
   </div>
@@ -288,7 +293,6 @@
       nameField.style.display = 'block';
     }
 
-    // 名前選択時に確認モーダルを表示
     function onUserSelect() {
       const uid = document.getElementById('user-select').value;
       if (!uid) return;
@@ -301,7 +305,6 @@
       document.getElementById('confirm-modal').classList.add('is-active');
     }
 
-    // 「はい、この内容で受付する」押下時
     function confirmSelection() {
       document.getElementById('confirm-modal').classList.remove('is-active');
       if (!pendingUser) return;
@@ -312,7 +315,6 @@
       processAttendance(user);
     }
 
-    // 「選び直す」押下時（プルダウンを未選択に戻す）
     function cancelSelection() {
       document.getElementById('confirm-modal').classList.remove('is-active');
       pendingUser = null;
