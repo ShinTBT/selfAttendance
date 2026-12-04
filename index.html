@@ -8,66 +8,73 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
-    body { 
-      background-color: #f5f5f5; 
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
-      min-height: 100vh; 
-      padding: 20px 10px; 
+    body {
+      background-color: #f4f6f9;
+      min-height: 100vh;
+      padding: 20px 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Yu Gothic", sans-serif;
+      color: #222;
     }
-    .card { 
-      border-radius: 16px; 
-      box-shadow: 0 8px 20px rgba(0,0,0,0.1); 
-      width: 100%; 
+    .main-card {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      padding: 24px 20px;
     }
-    .seat-badge { 
-      font-size: 2.5rem; 
-      font-weight: bold; 
-      color: #e53935; 
-      background: #ffebee; 
-      padding: 12px 24px; 
-      border-radius: 16px; 
-      display: inline-block; 
+    .seat-box {
+      background-color: #fff0f3;
+      border: 2px solid #ffccd5;
+      border-radius: 14px;
+      padding: 18px 12px;
+      margin: 12px 0;
     }
-    .status-badge { 
-      font-size: 0.95rem; 
-      font-weight: bold; 
+    .seat-text {
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: #e63946;
+      line-height: 1.2;
     }
-    /* 名前の視認性を最優先にしたボタンスタイル（文字色を確実に濃く指定） */
-    .name-btn { 
-      width: 100%; 
-      display: flex;
-      text-align: left; 
-      justify-content: space-between; 
-      align-items: center;
-      height: auto; 
-      padding: 16px 18px; 
-      white-space: normal; 
-      font-size: 1.15rem;
-      background-color: #ffffff !important;
-      color: #222222 !important;
-      border: 1px solid #cccccc !important;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    .map-container {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 10px;
+      margin: 16px 0;
+      background: #f8fafc;
+      cursor: pointer;
     }
-    .name-btn:hover, .name-btn:focus {
-      background-color: #f0f4f8 !important;
-      border-color: #3e8ed0 !important;
-      color: #000000 !important;
-    }
-    .participant-name-text {
-      color: #111111 !important;
-      font-weight: 700;
-      font-size: 1.15rem;
-    }
-    .participant-name-attended {
-      color: #777777 !important;
-      font-weight: 700;
-      font-size: 1.15rem;
-    }
-    .dept-label {
-      font-size: 0.8rem;
-      color: #555555 !important;
+    .map-container img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
       display: block;
-      margin-bottom: 2px;
+    }
+    .error-detail-box {
+      background-color: #fff5f5;
+      border: 1px solid #feb2b2;
+      color: #c53030;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      text-align: left;
+      word-break: break-all;
+      margin-top: 8px;
+    }
+    .confirm-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px 20px;
+      max-width: 400px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .confirm-target {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      margin: 16px 0;
     }
     #reader {
       width: 100%;
@@ -75,244 +82,220 @@
       overflow: hidden;
       background: #000;
     }
-    /* 座席案内画像用のスタイル */
-    .seat-map-container {
-      border: 2px dashed #dbdbdb;
-      border-radius: 12px;
-      padding: 8px;
-      background-color: #fafafa;
-      cursor: pointer;
-      transition: opacity 0.2s;
-    }
-    .seat-map-container:hover {
-      opacity: 0.85;
-    }
-    .seat-map-img {
-      max-width: 100%;
+    /* モーダル拡大表示用 */
+    .modal-content img {
+      width: 100%;
       height: auto;
-      border-radius: 8px;
-    }
-    /* モーダル画像表示の調整 */
-    .modal-content-img {
-      max-width: 95vw;
-      max-height: 90vh;
-      width: auto;
-      height: auto;
-      margin: 0 auto;
-      display: block;
+      background: #fff;
       border-radius: 8px;
     }
   </style>
 </head>
 <body>
-  <section class="container" style="max-width: 500px;">
-
-    <!-- 1. メイン受付カード -->
-    <div id="main-card" class="card p-5">
-      <h1 class="title has-text-centered is-4 mb-3">🎉 忘年会 セルフ受付</h1>
-      
-      <!-- 読み込み中表示 -->
-      <div id="loading-msg" class="notification is-info is-light has-text-centered">
-        参加者データを照会しています...
-      </div>
-
-      <!-- A. カメラ読み取りエリア（個人リンク・名前選択後の共通QR読み取り） -->
-      <div id="camera-area" style="display: none;">
-        <p id="user-dept-label" class="has-text-centered is-size-7 has-text-grey mb-1"></p>
-        <p id="user-welcome" class="has-text-centered has-text-weight-bold is-size-4 mb-1"></p>
-        <div class="notification is-warning is-light has-text-centered py-2 px-3 my-3">
-          <p class="is-size-7 has-text-weight-bold">📷 会場入口の受付QRコードをカメラにかざしてください</p>
-        </div>
-        <div id="reader"></div>
-        <div id="camera-back-area" class="has-text-centered mt-4" style="display: none;">
-          <button onclick="cancelCameraAndBack()" class="button is-light is-small">← 別の人を選び直す</button>
-        </div>
-      </div>
-
-      <!-- B. 部署選択エリア（選択後に名前リストを表示） -->
-      <div id="manual-area" style="display: none;">
-        <p class="has-text-centered has-text-grey is-size-7 mb-4">部署を選択後、お名前をタップしてください</p>
-        
-        <div class="field mb-4">
-          <label class="label is-small">① 部署を選択してください</label>
-          <div class="control">
-            <div class="select is-fullwidth is-medium">
-              <select id="dept-select" onchange="filterNamesByDepartment()">
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <!-- 💡 部署を選択するまでは非表示 -->
-        <div id="name-area" class="field mt-5" style="display: none;">
-          <label class="label is-small">② お名前をタップしてください（<span id="visible-count">0</span>名）</label>
-          <div id="name-list" class="buttons">
-          </div>
-        </div>
-      </div>
+  <div class="main-card">
+    <!-- 1. 読み込み中画面 -->
+    <div id="loading-view" class="has-text-centered py-6">
+      <button class="button is-white is-loading is-large"></button>
+      <p class="mt-2 has-text-weight-bold has-text-grey-dark">参加者データを読み込み中...</p>
     </div>
 
-    <!-- 2. 受付完了＆お席案内カード -->
-    <div id="result-card" class="card has-text-centered p-5" style="display: none;">
-      <p id="result-header" class="is-size-6 has-text-success-dark has-text-weight-bold mb-1">✅ 受付が完了しました！</p>
-      <p id="res-dept" class="is-size-6 mb-1 has-text-grey"></p>
-      <p id="res-name" class="is-size-3 has-text-weight-bold mb-3"></p>
-      
-      <div class="my-2">
-        <p class="is-size-7 has-text-weight-bold has-text-grey mb-1">本日のお席</p>
-        <span id="res-seat" class="seat-badge"></span>
+    <!-- 2. 参加者選択画面 -->
+    <div id="select-view" style="display: none;">
+      <h1 class="title is-4 has-text-centered has-text-dark mb-2">🎉 忘年会 セルフ受付</h1>
+      <p class="is-size-7 has-text-centered has-text-grey-dark mb-4">
+        所属部署を選択してから、ご自身のお名前を選んでください
+      </p>
+
+      <div class="field">
+        <label class="label is-small has-text-dark">① 部署を選択</label>
+        <div class="control">
+          <div class="select is-fullwidth is-medium">
+            <select id="dept-select" onchange="onDeptChange()">
+              <option value="">-- 部署を選択してください --</option>
+            </select>
+          </div>
+        </div>
       </div>
 
-      <p id="sync-status" class="status-badge has-text-grey my-3"></p>
-
-      <!-- 💡 座席案内MAP画像表示エリア（タップで拡大可能） -->
-      <div class="seat-map-container mt-4" onclick="openMapModal()">
-        <p class="is-size-7 has-text-weight-bold has-text-grey mb-1">🗺️ 会場座席マップ <span class="has-text-info">(タップで拡大)</span></p>
-        <img src="https://drive.google.com/thumbnail?id=178Pv7YpkU_zGfG_BrwGtVySIp_OUcX2_&sz=w1200" alt="会場座席マップ" class="seat-map-img" onerror="this.style.display='none'; document.getElementById('map-error').style.display='block';">
-        <p id="map-error" class="is-size-7 has-text-grey-light" style="display:none;">※マップ画像の読み込みに失敗しました</p>
+      <!-- 部署が選択されるまで非表示 -->
+      <div id="name-field" class="field mt-4" style="display: none;">
+        <label class="label is-small has-text-dark">② お名前を選択</label>
+        <div class="control">
+          <div class="select is-fullwidth is-medium">
+            <select id="user-select" onchange="onUserSelect()">
+              <option value="">-- お名前を選択してください --</option>
+            </select>
+          </div>
+        </div>
       </div>
-      
-      <!-- 🎁 ビンゴゲームへの遷移ボタン -->
-      <div class="mt-5">
-        <button onclick="goToBingo()" class="button is-warning is-fullwidth is-medium has-text-weight-bold">
-          🎁 ビンゴカードを作成・表示する
+
+      <div id="select-error" class="error-detail-box" style="display: none;"></div>
+    </div>
+
+    <!-- 2.5. QRコード読み取り画面 -->
+    <div id="camera-view" class="has-text-centered" style="display: none;">
+      <h1 class="title is-4 has-text-dark mb-2">🎉 忘年会 セルフ受付</h1>
+      <p id="camera-user-dept" class="is-size-7 has-text-weight-bold has-text-grey mb-1"></p>
+      <p id="camera-user-name" class="title is-4 has-text-dark mb-3"></p>
+
+      <div class="notification is-warning is-light py-2 px-3 mb-3">
+        <p class="is-size-7 has-text-weight-bold has-text-dark">
+          📷 会場入口の受付QRコードをカメラにかざしてください
+        </p>
+      </div>
+
+      <div id="reader"></div>
+      <div id="camera-error" class="error-detail-box" style="display: none;"></div>
+
+      <button id="camera-back-btn" onclick="cancelCamera()" class="button is-light is-small mt-4">
+        ← 別の人を選び直す
+      </button>
+    </div>
+
+    <!-- 3. 受付完了 ＆ 座席案内画面 -->
+    <div id="result-view" class="has-text-centered" style="display: none;">
+      <p id="status-header" class="has-text-weight-bold is-size-6 has-text-success mb-2">
+        ✅ 受付が完了しました！
+      </p>
+
+      <p id="user-role" class="is-size-7 has-text-weight-bold has-text-grey mb-1"></p>
+      <h2 id="user-name" class="title is-3 has-text-dark mb-4"></h2>
+
+      <p class="is-size-7 has-text-weight-bold has-text-grey-dark">本日のお席</p>
+      <div class="seat-box">
+        <div id="seat-display" class="seat-text">割り当て中...</div>
+      </div>
+
+      <!-- 具体的なエラー理由表示エリア -->
+      <div id="error-box" style="display: none;">
+        <p class="has-text-danger has-text-weight-bold is-size-6">❌ 記録エラーが発生しました</p>
+        <div id="error-detail" class="error-detail-box"></div>
+        <button onclick="retryRecord()" class="button is-danger is-small is-outlined mt-2">
+          🔄 再試行する
         </button>
       </div>
 
-      <div id="back-btn-area" class="mt-4" style="display: none;">
-        <button onclick="resetSelection()" class="button is-light is-small">← 選択画面に戻る</button>
+      <!-- 会場座席マップ（Google Drive直リンク） -->
+      <div class="map-container" onclick="openMapModal()">
+        <p class="is-size-7 has-text-weight-bold has-text-link mb-2">
+          🗺️ 会場座席マップ（タップで拡大）
+        </p>
+        <img
+          src="https://drive.google.com/thumbnail?id=178Pv7YpkU_zGfG_BrwGtVySIp_OUcX2_&sz=w1200"
+          alt="会場座席マップ"
+          onerror="this.outerHTML='<p class=\'has-text-danger is-size-7\'>画像の読み込みに失敗しました。Google Driveの共有設定（リンクを知っている全員）をご確認ください。</p>'">
+      </div>
+
+      <!-- ビンゴ画面への導線 -->
+      <button onclick="goToBingo()" class="button is-warning is-fullwidth is-medium has-text-weight-bold mt-3" style="color: #222;">
+        🎁 ビンゴカードを作成・表示する
+      </button>
+
+      <button onclick="backToSelect()" class="button is-light is-small mt-4">
+        ← 選択画面に戻る
+      </button>
+    </div>
+  </div>
+
+  <!-- 選択内容の確認モーダル -->
+  <div id="confirm-modal" class="modal">
+    <div class="modal-background" onclick="cancelSelection()"></div>
+    <div class="modal-content p-3">
+      <div class="confirm-box">
+        <p class="title is-5 has-text-dark mb-2">受付内容の確認</p>
+        <p class="is-size-7 has-text-grey-dark">こちらのお名前で受付カメラを起動しますか？</p>
+
+        <div class="confirm-target">
+          <p id="confirm-dept" class="is-size-7 has-text-weight-bold has-text-grey mb-1"></p>
+          <p id="confirm-name" class="title is-4 has-text-dark mb-0"></p>
+        </div>
+
+        <div class="buttons is-centered mt-4">
+          <button onclick="confirmSelection()" class="button is-success is-medium is-fullwidth has-text-weight-bold">
+            はい、QR読み取りへ進む
+          </button>
+          <button onclick="cancelSelection()" class="button is-light is-fullwidth">
+            選び直す
+          </button>
+        </div>
       </div>
     </div>
+  </div>
 
-  </section>
-
-  <!-- 💡 画像拡大表示用モーダル（画面全体に暗幕表示） -->
-  <div id="map-modal" class="modal" onclick="closeMapModal()">
-    <div class="modal-background"></div>
-    <div class="modal-content is-flex is-justify-content-center is-align-items-center">
-      <img src="https://drive.google.com/thumbnail?id=178Pv7YpkU_zGfG_BrwGtVySIp_OUcX2_&sz=w1200" alt="拡大マップ" class="modal-content-img">
+  <!-- 座席マップ拡大モーダル -->
+  <div id="map-modal" class="modal">
+    <div class="modal-background" onclick="closeMapModal()"></div>
+    <div class="modal-content p-2">
+      <img
+        src="https://drive.google.com/thumbnail?id=178Pv7YpkU_zGfG_BrwGtVySIp_OUcX2_&sz=w1200"
+        alt="会場座席マップ拡大">
     </div>
     <button class="modal-close is-large" aria-label="close" onclick="closeMapModal()"></button>
   </div>
 
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxlDFQLyMiWDSezU3Kx3kO9jX6FrnV5jpbIh3pgfNeN5a0wcb1_JvxgVO6QnsSb-X9kBA/exec';
-
-    let cachedParticipants = [];
-    let currentUser = null;
+    const urlParams = new URLSearchParams(window.location.search);
+    let currentUserId = (urlParams.get('uid') || '').trim();
+    let pendingUser = null;
+    let participants = [];
     let html5QrCode = null;
-    let isManualMode = false;
+    let isScanningSuccess = false;
 
-    function getQueryParam(param) {
-      const urlParams = new URLSearchParams(window.location.search);
-      return urlParams.get(param);
-    }
+    window.onload = async () => {
+      await fetchParticipants();
+    };
 
-    async function loadData() {
+    async function fetchParticipants() {
       try {
-        const response = await fetch(`${GAS_API_URL}?action=getData&_t=${Date.now()}`);
-        if (!response.ok) throw new Error("HTTP error " + response.status);
-        
-        const data = await response.json();
-        
-        if (Array.isArray(data)) {
-          cachedParticipants = data;
-          document.getElementById('loading-msg').style.display = 'none';
+        const res = await fetch(`${GAS_API_URL}?action=getData&_t=${Date.now()}`);
+        const data = await res.json();
 
-          const targetUserId = getQueryParam('uid');
-          
-          if (targetUserId) {
-            isManualMode = false;
-            currentUser = cachedParticipants.find(p => p.id === targetUserId.trim());
-            if (!currentUser) {
-              showError("該当する参加者データが見つかりません (ID: " + targetUserId + ")");
-              return;
+        document.getElementById('loading-view').style.display = 'none';
+
+        if (!Array.isArray(data)) {
+          showSelectError(`データ取得エラー: ${data.message || JSON.stringify(data)}`);
+          document.getElementById('select-view').style.display = 'block';
+          return;
+        }
+
+        participants = data;
+        buildDeptDropdown();
+
+        if (currentUserId) {
+          const user = participants.find(p => p.id === currentUserId);
+          if (user) {
+            if (user.isAttended && user.seat) {
+              processAttendance(user);
+            } else {
+              startCameraView(user, false);
             }
-            setupCameraCheckIn();
+            return;
           } else {
-            isManualMode = true;
-            document.getElementById('back-btn-area').style.display = 'block';
-            setupManualCheckIn();
+            showSelectError(`URLのID（${currentUserId}）が参加者一覧に見つかりません。部署からお名前を選択してください。`);
           }
-        } else {
-          showError("データ形式が不正です: " + (data.message || "スプレッドシートをご確認ください。"));
         }
+
+        document.getElementById('select-view').style.display = 'block';
       } catch (err) {
-        showError("❌ データの通信に失敗しました。<br>GASのアクセス権限をご確認ください。(" + err.message + ")");
+        document.getElementById('loading-view').style.display = 'none';
+        document.getElementById('select-view').style.display = 'block';
+        showSelectError(`通信エラー（getData）: ${err.message}`);
       }
     }
 
-    function setupCameraCheckIn() {
-      document.getElementById('manual-area').style.display = 'none';
-      document.getElementById('camera-area').style.display = 'block';
-      document.getElementById('user-dept-label').innerText = currentUser.department || '';
-      document.getElementById('user-welcome').innerText = `${currentUser.name} 様`;
-      document.getElementById('camera-back-area').style.display = isManualMode ? 'block' : 'none';
-
-      if (currentUser.isAttended && currentUser.seat) {
-        showResultCard("⚠️ 既に受付済みです");
-        return;
-      }
-
-      startCameraScanner();
+    function showSelectError(msg) {
+      const box = document.getElementById('select-error');
+      box.innerText = msg;
+      box.style.display = 'block';
     }
 
-    function startCameraScanner() {
-      if (html5QrCode) {
-        try {
-          html5QrCode.stop().catch(() => {});
-        } catch (e) {}
-      }
-      html5QrCode = new Html5Qrcode("reader");
-      const config = { fps: 10, qrbox: { width: 250, height: 250 } };
-
-      html5QrCode.start(
-        { facingMode: "environment" }, 
-        config, 
-        onScanSuccess
-      ).catch(err => {
-        showError("📷 カメラの起動に失敗しました。<br>ブラウザの「カメラアクセス権限」を許可してください。");
-      });
-    }
-
-    function onScanSuccess(decodedText) {
-      if (decodedText.includes('shintbt.github.io/selfAttendance')) {
-        if (html5QrCode) {
-          html5QrCode.stop().then(() => {
-            html5QrCode = null;
-            executeAttendanceRecord(currentUser);
-          }).catch(() => {
-            html5QrCode = null;
-            executeAttendanceRecord(currentUser);
-          });
-        } else {
-          executeAttendanceRecord(currentUser);
-        }
-      }
-    }
-
-    function cancelCameraAndBack() {
-      if (html5QrCode) {
-        html5QrCode.stop().catch(() => {});
-        html5QrCode = null;
-      }
-      document.getElementById('camera-area').style.display = 'none';
-      document.getElementById('manual-area').style.display = 'block';
-    }
-
-    function setupManualCheckIn() {
-      document.getElementById('manual-area').style.display = 'block';
+    function buildDeptDropdown() {
       const deptSelect = document.getElementById('dept-select');
+      deptSelect.innerHTML = '<option value="">-- 部署を選択してください --</option>';
 
-      const departments = Array.from(
-        new Set(cachedParticipants.map(p => (p.department || 'その他').trim()))
-      );
-
-      // 初期状態は未選択（選択するまで名前リストは非表示）
-      deptSelect.innerHTML = '<option value="" disabled selected>-- 部署を選択してください --</option>';
-      deptSelect.innerHTML += '<option value="ALL">📋 すべての部署を表示</option>';
-      
-      departments.forEach(dept => {
+      const depts = [...new Set(participants.map(p => p.department || 'その他'))];
+      depts.forEach(dept => {
         const opt = document.createElement('option');
         opt.value = dept;
         opt.innerText = dept;
@@ -320,102 +303,205 @@
       });
     }
 
-    function filterNamesByDepartment() {
+    function onDeptChange() {
       const selectedDept = document.getElementById('dept-select').value;
-      const nameArea = document.getElementById('name-area');
-      const nameList = document.getElementById('name-list');
-      const visibleCount = document.getElementById('visible-count');
-      
+      const nameField = document.getElementById('name-field');
+      const userSelect = document.getElementById('user-select');
+
       if (!selectedDept) {
-        nameArea.style.display = 'none';
+        nameField.style.display = 'none';
         return;
       }
 
-      nameArea.style.display = 'block';
-      nameList.innerHTML = '';
-
-      const filtered = cachedParticipants.filter(p => {
-        if (selectedDept === 'ALL') return true;
-        const pDept = (p.department || 'その他').trim();
-        return pDept === selectedDept;
-      });
-
-      visibleCount.innerText = filtered.length;
-
-      if (filtered.length === 0) {
-        nameList.innerHTML = '<p class="has-text-grey is-size-7 p-2">該当する参加者がいません</p>';
-        return;
-      }
+      userSelect.innerHTML = '<option value="">-- お名前を選択してください --</option>';
+      const filtered = participants.filter(p => (p.department || 'その他') === selectedDept);
 
       filtered.forEach(p => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'button name-btn mb-2';
-        
-        const displayName = (p.name || '（氏名未登録）').trim();
-        const deptName = (p.department || '').trim();
-        const deptHtml = (selectedDept === 'ALL' && deptName) ? `<span class="dept-label">${deptName}</span>` : '';
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.innerText = p.isAttended ? `${p.name}（受付済：${p.seat}）` : p.name;
+        userSelect.appendChild(opt);
+      });
 
-        if (p.isAttended && p.seat) {
-          btn.innerHTML = `<div>${deptHtml}<span class="participant-name-attended">${displayName}</span></div><span class="tag is-warning is-light">受付済 (${p.seat})</span>`;
-        } else {
-          btn.innerHTML = `<div>${deptHtml}<span class="participant-name-text">${displayName}</span></div><span class="tag is-info is-light">未受付</span>`;
-        }
+      nameField.style.display = 'block';
+    }
 
-        btn.onclick = () => selectParticipant(p.id);
-        nameList.appendChild(btn);
+    function onUserSelect() {
+      const uid = document.getElementById('user-select').value;
+      if (!uid) return;
+      const user = participants.find(p => p.id === uid);
+      if (!user) return;
+
+      // 既に受付済みの場合はそのまま座席画面へ
+      if (user.isAttended && user.seat) {
+        currentUserId = user.id;
+        processAttendance(user);
+        return;
+      }
+
+      pendingUser = user;
+      document.getElementById('confirm-dept').innerText = user.department || 'その他';
+      document.getElementById('confirm-name').innerText = `${user.name} 様`;
+      document.getElementById('confirm-modal').classList.add('is-active');
+    }
+
+    function confirmSelection() {
+      document.getElementById('confirm-modal').classList.remove('is-active');
+      if (!pendingUser) return;
+
+      const user = pendingUser;
+      pendingUser = null;
+      currentUserId = user.id;
+      startCameraView(user, true);
+    }
+
+    function cancelSelection() {
+      document.getElementById('confirm-modal').classList.remove('is-active');
+      pendingUser = null;
+      document.getElementById('user-select').value = '';
+    }
+
+    // QRコード読み取り画面を起動
+    function startCameraView(user, canGoBack) {
+      document.getElementById('select-view').style.display = 'none';
+      document.getElementById('result-view').style.display = 'none';
+      document.getElementById('camera-view').style.display = 'block';
+      document.getElementById('camera-error').style.display = 'none';
+
+      document.getElementById('camera-user-dept').innerText = user.department || '';
+      document.getElementById('camera-user-name').innerText = `${user.name} 様`;
+      document.getElementById('camera-back-btn').style.display = canGoBack ? 'inline-flex' : 'none';
+
+      isScanningSuccess = false;
+      stopCameraScanner().then(() => {
+        html5QrCode = new Html5Qrcode("reader");
+        const config = { fps: 10, qrbox: { width: 240, height: 240 } };
+
+        html5QrCode.start(
+          { facingMode: "environment" },
+          config,
+          (decodedText) => {
+            if (isScanningSuccess) return;
+            if (decodedText.includes('shintbt.github.io/selfAttendance')) {
+              isScanningSuccess = true;
+              stopCameraScanner().then(() => {
+                document.getElementById('camera-view').style.display = 'none';
+                processAttendance(user);
+              });
+            }
+          }
+        ).catch(err => {
+          const camErr = document.getElementById('camera-error');
+          camErr.innerText = `📷 カメラの起動に失敗しました。ブラウザのカメラ許可設定をご確認ください。（${err}）`;
+          camErr.style.display = 'block';
+        });
       });
     }
 
-    function selectParticipant(id) {
-      const participant = cachedParticipants.find(p => p.id === id);
-      if (!participant) return;
-
-      // 既に受付済みの場合はそのまま座席画面へ
-      if (participant.isAttended && participant.seat) {
-        currentUser = participant;
-        showResultCard("⚠️ 既に受付済みです");
-        return;
+    function stopCameraScanner() {
+      if (html5QrCode) {
+        const instance = html5QrCode;
+        html5QrCode = null;
+        return instance.stop().catch(() => {});
       }
-
-      const confirmText = `【受付確認】\n\nお名前：${participant.name} 様\n部 署：${participant.department || ''}\n\n上記のお名前で受付カメラを起動してもよろしいですか？`;
-      
-      if (!confirm(confirmText)) {
-        return;
-      }
-
-      // 確認後にQRコード読み取り画面へ進む
-      currentUser = participant;
-      setupCameraCheckIn();
+      return Promise.resolve();
     }
 
-    async function executeAttendanceRecord(participant) {
-      currentUser = participant;
-      document.getElementById('main-card').style.display = 'none';
-      showResultCard("⏳ お席を割り当て中...");
+    function cancelCamera() {
+      stopCameraScanner().then(() => {
+        currentUserId = '';
+        document.getElementById('camera-view').style.display = 'none';
+        document.getElementById('select-view').style.display = 'block';
+        document.getElementById('user-select').value = '';
+      });
+    }
+
+    async function processAttendance(user) {
+      document.getElementById('select-view').style.display = 'none';
+      document.getElementById('camera-view').style.display = 'none';
+      document.getElementById('result-view').style.display = 'block';
+      document.getElementById('error-box').style.display = 'none';
+
+      document.getElementById('user-role').innerText = user.role || '';
+      document.getElementById('user-name').innerText = `${user.name} 様`;
+
+      if (user.isAttended && user.seat) {
+        document.getElementById('status-header').innerText = '✅ すでに受付済みです';
+        document.getElementById('seat-display').innerText = user.seat;
+        return;
+      }
+
+      document.getElementById('status-header').innerText = '⏳ 受付処理中...';
+      document.getElementById('seat-display').innerText = '割り当て中...';
 
       try {
-        const response = await fetch(`${GAS_API_URL}?action=record&id=${encodeURIComponent(currentUser.id)}&_t=${Date.now()}`);
-        const res = await response.json();
-        
-        const syncStatus = document.getElementById('sync-status');
-        const resSeat = document.getElementById('res-seat');
-        const resultHeader = document.getElementById('result-header');
+        const res = await fetch(`${GAS_API_URL}?action=record&id=${encodeURIComponent(user.id)}&_t=${Date.now()}`);
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error(`GASからの応答がJSONではありません（デプロイ権限やエラーHTMLの可能性）: ${rawText.slice(0, 150)}`);
+        }
 
-        if (res && res.status === 'success') {
-          currentUser.isAttended = true;
-          if (res.seat) {
-            resSeat.innerText = res.seat;
-            currentUser.seat = res.seat;
-          }
+        if (data.status === 'success') {
+          document.getElementById('status-header').innerText = data.isAlreadyAttended
+            ? '✅ すでに受付済みです'
+            : '✅ 受付が完了しました！';
+          document.getElementById('seat-display').innerText = data.seat;
 
-          if (res.isAlreadyAttended) {
-            resultHeader.className = "is-size-6 has-text-warning-dark has-text-weight-bold mb-1";
-            resultHeader.innerText = "⚠️ 既に受付済みです";
-            syncStatus.className = "status-badge has-text-warning-dark";
-            syncStatus.innerText = "お席を確認してください";
-          } else {
-            resultHeader.className = "is-size-6 has-text-success-dark has-text-weight-bold mb-1";
-            resultHeader.innerText = "✅ 受付が完了しました！";
-            syncStatus.className = "status-badge has-text-success";
-            syncStatus.innerText = "✅ お
+          user.isAttended = true;
+          user.seat = data.seat;
+        } else {
+          document.getElementById('status-header').innerText = '⚠️ 受付を完了できませんでした';
+          document.getElementById('seat-display').innerText = '未確定';
+          showRecordError(`サーバー応答エラー: ${data.message || JSON.stringify(data)}`);
+        }
+      } catch (err) {
+        document.getElementById('status-header').innerText = '⚠️ 受付を完了できませんでした';
+        document.getElementById('seat-display').innerText = '未確定';
+        showRecordError(`通信・解析エラー: ${err.message}`);
+      }
+    }
+
+    function showRecordError(detailText) {
+      document.getElementById('error-detail').innerText = detailText;
+      document.getElementById('error-box').style.display = 'block';
+    }
+
+    function retryRecord() {
+      const user = participants.find(p => p.id === currentUserId);
+      if (user) {
+        processAttendance(user);
+      }
+    }
+
+    function backToSelect() {
+      stopCameraScanner().then(() => {
+        currentUserId = '';
+        document.getElementById('result-view').style.display = 'none';
+        document.getElementById('camera-view').style.display = 'none';
+        document.getElementById('select-view').style.display = 'block';
+        document.getElementById('dept-select').value = '';
+        document.getElementById('user-select').value = '';
+        document.getElementById('name-field').style.display = 'none';
+      });
+    }
+
+    function goToBingo() {
+      const targetUrl = currentUserId
+        ? `bingo.html?uid=${encodeURIComponent(currentUserId)}`
+        : 'bingo.html';
+      window.location.href = targetUrl;
+    }
+
+    function openMapModal() {
+      document.getElementById('map-modal').classList.add('is-active');
+    }
+
+    function closeMapModal() {
+      document.getElementById('map-modal').classList.remove('is-active');
+    }
+  </script>
+</body>
+</html>
